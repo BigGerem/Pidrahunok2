@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Обробка XLSX</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+      text-align: center;
+      width: 500px;
+    }
+    input, button, textarea {
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #28a745;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #218838;
+    }
+    #status {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Обробка XLSX-файлу</h2>
+    <input type="file" id="fileInput" accept=".xlsx">
+    <button id="processButton">Обробити</button>
+    <textarea id="output" rows="4" placeholder="Результат з'явиться тут"></textarea>
+    <button id="copyButton">Копіювати результат</button>
+    <div id="status"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    document.getElementById("processButton").addEventListener("click", processFile);
+    document.getElementById("copyButton").addEventListener("click", () => {
+      const output = document.getElementById("output");
+      output.select();
+      document.execCommand("copy");
+      alert("Скопійовано!");
+    });
+
+    function processFile() {
+      const fileInput = document.getElementById("fileInput");
+      const output = document.getElementById("output");
+      const status = document.getElementById("status");
+
+      if (!fileInput.files.length) {
+        alert("Будь ласка, виберіть файл.");
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+
+      reader.onload = function (event) {
+        try {
+          const data = new Uint8Array(event.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+          const answersC = [
+            "цілком виправдалися",
+            "скоріше виправдалися, ніж ні",
+            "скоріше не виправдалися",
+            "зовсім не виправдалися",
+            "важко відповісти"
+          ];
+          const countsC = Array(answersC.length).fill(0);
+
+          let countYes = 0, countNo = 0;
+          let countYesH = 0, countNoH = 0;
+
+          const countsI = Array(5).fill(0); 
+          const countsJ = Array(5).fill(0);
+          const countsK = Array(5).fill(0);
+          const countsL = Array(5).fill(0);
+          const countsM = Array(5).fill(0);
+
+          const answersN = [
+            "цілком так",
+            "скоріше так, ніж ні",
+            "так",
+            "скоріше ні, ніж так",
+            "важко відповісти"
+          ];
+          const countsN = Array(answersN.length).fill(0);
+
+          const answersE = [
+            "цілком задоволений/на",
+            "скоріше задоволений/на, ніж ні",
+            "скоріше не задоволений/на",
+            "зовсім не задоволений/на",
+            "важко відповісти"
+          ];
+          const countsE = Array(answersE.length).fill(0);
+
+          const answersF = [
+            "дуже складно",
+            "складно",
+            "не складно",
+            "дуже просто"
+          ];
+          const countsF = Array(answersF.length).fill(0);
+
+          const labelsG = [
+            "враховує взаємозв'язок з практикою державного управління та/або місцевого самоврядування",
+            "орієнтована на реальні професійні ситуації",
+            "спрямована на набуття / розвиток конкретних знань, умінь, навичок",
+            "містить практичні кейси та завдання, що моделюють реальні ситуації у сфері публічного управління",
+            "залучені фахівці-практики як викладачі, експерти та консультанти",
+            "все вищезазначене",
+            "нічого з вищезазначеного"
+          ];
+          const countsG = Array(7).fill(0);
+          const countsO = Array(6).fill(0);
+
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+
+            const valC = (row[2] || "").toString().trim().toLowerCase();
+            const indexC = answersC.indexOf(valC);
+            if (indexC !== -1) countsC[indexC]++;
+
+            const valD = (row[3] || "").toString().trim().toLowerCase();
+            if (valD === "так") countYes++;
+            else if (valD === "ні") countNo++;
+
+            const valH = (row[7] || "").toString().trim().toLowerCase();
+            if (valH === "так") countYesH++;
+            else if (valH === "ні") countNoH++;
+
+            const valI = parseInt(row[8]) || 0;
+            if (valI >= 1 && valI <= 5) countsI[valI - 1]++;
+
+            const valJ = parseInt(row[9]) || 0;
+            if (valJ >= 1 && valJ <= 5) countsJ[valJ - 1]++;
+
+            const valK = parseInt(row[10]) || 0;
+            if (valK >= 1 && valK <= 5) countsK[valK - 1]++;
+
+            const valL = parseInt(row[11]) || 0;
+            if (valL >= 1 && valL <= 5) countsL[valL - 1]++;
+
+            const valM = parseInt(row[12]) || 0;
+            if (valM >= 1 && valM <= 5) countsM[valM - 1]++;
+
+            const valN = (row[13] || "").toString().trim().toLowerCase();
+            const indexN = answersN.indexOf(valN);
+            if (indexN !== -1) countsN[indexN]++;
+
+            const cellG = (row[6] || "").toString().trim();
+            if (cellG.length > 0) {
+              const numbers = cellG.split(',').map(n => parseInt(n.trim()));
+              for (let num of numbers) {
+                if (num >= 1 && num <= 7) {
+                  countsG[num - 1]++;
+                }
+              }
+            }
+
+            const cellO = (row[14] || "").toString().trim();
+            if (cellO.length > 0) {
+              const numbers = cellO.split(',').map(n => parseInt(n.trim()));
+              for (let num of numbers) {
+                if (num >= 1 && num <= 6) {
+                  countsO[num - 1]++;
+                }
+              }
+            }
+
+            const valE = (row[4] || "").toString().trim().toLowerCase();
+            const indexE = answersE.indexOf(valE);
+            if (indexE !== -1) countsE[indexE]++;
+
+            const valF = (row[5] || "").toString().trim().toLowerCase();
+            const indexF = answersF.indexOf(valF);
+            if (indexF !== -1) countsF[indexF]++;
+          }
+
+          const result = [
+            ...countsC,        // 1-5
+            countYes, countNo, // 6-7
+            ...countsE,        // 8-12
+            ...countsF,        // 13-16
+            ...countsG,        // 17-23
+            countYesH, countNoH, // 24-25
+            ...countsI,        // 26-30
+            ...countsJ,        // 31-35
+            ...countsK,        // 36-40
+            ...countsL,        // 41-45
+            ...countsM,        // 46-50
+            ...countsN,        // 51-55
+            ...countsO         // 56-61
+          ].join('\t');
+
+          output.value = result;
+          status.textContent = "Готово!";
+        } catch (e) {
+          console.error(e);
+          status.textContent = "Помилка при обробці файлу.";
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+  </script>
+</body>
+</html>
